@@ -25,11 +25,11 @@ import app.lockbook.model.CreateFileUiState
 import app.lockbook.model.CreateFileViewModel
 import app.lockbook.model.CreateLocation
 import app.lockbook.model.FileTreeViewModel
-import app.lockbook.model.FolderChoice
 import app.lockbook.model.MainNavigationAction
 import app.lockbook.model.MainScreenViewModel
 import app.lockbook.model.NewFileType
 import app.lockbook.model.WorkspaceViewModel
+import app.lockbook.model.visiblePickerEntries
 import app.lockbook.util.requestKeyboardFocus
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -38,6 +38,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
     private var _binding: SheetCreateFileBinding? = null
     private val binding get() = _binding!!
+    private val picker get() = binding.folderPickerPage
     private var renderedPage: CreateFilePage? = null
     private val folderOnly get() = arguments?.getBoolean(FOLDER_ONLY) == true
 
@@ -75,10 +76,10 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.folderList.layoutManager = LinearLayoutManager(requireContext())
-        binding.folderList.adapter = folderAdapter
-        binding.folderList.itemAnimator = null
-        binding.folderList.addOnScrollListener(dismissKeyboardOnScroll)
+        picker.folderList.layoutManager = LinearLayoutManager(requireContext())
+        picker.folderList.adapter = folderAdapter
+        picker.folderList.itemAnimator = null
+        picker.folderList.addOnScrollListener(dismissKeyboardOnScroll)
 
         if (folderOnly && model.state.value?.page != CreateFilePage.FolderPicker) model.showFolderPicker()
         bindActions()
@@ -133,8 +134,8 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
     }
 
     override fun onDestroyView() {
-        binding.folderList.removeOnScrollListener(dismissKeyboardOnScroll)
-        binding.folderList.adapter = null
+        picker.folderList.removeOnScrollListener(dismissKeyboardOnScroll)
+        picker.folderList.adapter = null
         renderedPage = null
         _binding = null
         super.onDestroyView()
@@ -142,7 +143,7 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
 
     private fun bindActions() {
         binding.createFile.setOnClickListener { model.create() }
-        binding.selectFolder.setOnClickListener {
+        picker.selectFolder.setOnClickListener {
             if (folderOnly) {
                 val state = model.state.value ?: return@setOnClickListener
                 val folder = state.pickerEntries.firstOrNull { it.file.id == state.selectedFolderId }?.file ?: return@setOnClickListener
@@ -160,7 +161,7 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
         binding.locationAlongside.setOnClickListener { model.selectAlongside() }
         binding.locationChoose.setOnClickListener { model.showFolderPicker() }
         binding.fileName.addTextChangedListener { model.setName(it?.toString().orEmpty()) }
-        binding.folderSearch.addTextChangedListener { model.setFolderQuery(it?.toString().orEmpty()) }
+        picker.folderSearch.addTextChangedListener { model.setFolderQuery(it?.toString().orEmpty()) }
         binding.fileTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             model.setType(
@@ -180,7 +181,7 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
         val returningToDetails =
             state.page == CreateFilePage.Details && renderedPage == CreateFilePage.FolderPicker
         binding.createDetailsPage.isVisible = state.page == CreateFilePage.Details
-        binding.folderPickerPage.isVisible = state.page == CreateFilePage.FolderPicker
+        picker.root.isVisible = state.page == CreateFilePage.FolderPicker
         renderedPage = state.page
         when {
             enteringFolderPicker -> focusFolderSearch()
@@ -218,8 +219,8 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
             }
         if (binding.locationGroup.checkedChipId != locationId) binding.locationGroup.check(locationId)
 
-        binding.folderPickerError.text = state.error?.let { getString(R.string.create_file_choose_another_location, it) }.orEmpty()
-        binding.folderPickerError.isVisible = state.parentId == null && !state.error.isNullOrBlank()
+        picker.folderPickerError.text = state.error?.let { getString(R.string.create_file_choose_another_location, it) }.orEmpty()
+        picker.folderPickerError.isVisible = state.parentId == null && !state.error.isNullOrBlank()
         binding.createFileError.text = state.error.orEmpty()
         binding.createFileError.isVisible = !state.error.isNullOrBlank()
         binding.createFile.isEnabled = !state.isLoading && !state.isCreating && state.parentId != null && state.name.isNotBlank()
@@ -234,25 +235,13 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
         }
 
         val query = state.folderQuery.trim()
-        val visibleEntries =
-            if (query.isEmpty()) {
-                visibleTreeEntries(state.pickerEntries, state.expandedFolderIds)
-            } else {
-                state.pickerEntries
-                    .filter {
-                        val matchesQuery =
-                            it.file.name.contains(query, ignoreCase = true) ||
-                                it.path.contains(query, ignoreCase = true)
-                        it.file.type == net.lockbook.File.FileType.Folder &&
-                            matchesQuery
-                    }.map { it.copy(isExpanded = false) }
-            }
+        val visibleEntries = visiblePickerEntries(state.pickerEntries, state.expandedFolderIds, query)
         folderAdapter.showHierarchy = query.isEmpty()
-        folderAdapter.selectedId = state.selectedFolderId
+        folderAdapter.selectedIds = setOfNotNull(state.selectedFolderId)
         folderAdapter.submitList(visibleEntries)
         val selected = state.pickerEntries.firstOrNull { it.file.id == state.selectedFolderId }?.file
-        binding.selectFolder.isEnabled = selected != null
-        binding.selectFolder.text =
+        picker.selectFolder.isEnabled = selected != null
+        picker.selectFolder.text =
             getString(
                 R.string.select_folder,
                 selected?.let { if (it.isRoot) getString(R.string.home) else it.name }.orEmpty(),
@@ -260,9 +249,9 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
     }
 
     private fun focusFolderSearch() {
-        binding.folderSearch.post {
-            dialog?.window.requestKeyboardFocus(binding.folderSearch)
-            binding.folderSearch.setSelection(binding.folderSearch.length())
+        picker.folderSearch.post {
+            dialog?.window.requestKeyboardFocus(picker.folderSearch)
+            picker.folderSearch.setSelection(picker.folderSearch.length())
         }
     }
 
@@ -275,42 +264,8 @@ class CreateFileBottomSheetFragment : BottomSheetDialogFragment() {
 
     private fun hideFolderKeyboard() {
         val inputMethodManager = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        inputMethodManager.hideSoftInputFromWindow(binding.folderSearch.windowToken, 0)
-        binding.folderSearch.clearFocus()
-    }
-
-    private fun visibleTreeEntries(
-        entries: List<FolderChoice>,
-        expandedFolderIds: Set<String>,
-    ): List<FolderChoice> {
-        val root = entries.firstOrNull { it.file.isRoot } ?: return emptyList()
-        val childrenByParent =
-            entries
-                .asSequence()
-                .filterNot { it.file.isRoot }
-                .groupBy { it.file.parent }
-                .mapValues { (_, children) ->
-                    children.sortedWith(
-                        compareBy<FolderChoice>(
-                            { it.file.type != net.lockbook.File.FileType.Folder },
-                            { it.file.name.lowercase() },
-                        ),
-                    )
-                }
-        val visible = mutableListOf(root.copy(isExpanded = root.file.id in expandedFolderIds))
-
-        fun appendExpandedChildren(parentId: String) {
-            childrenByParent[parentId].orEmpty().forEach { entry ->
-                val displayedEntry = entry.copy(isExpanded = entry.file.id in expandedFolderIds)
-                visible += displayedEntry
-                if (displayedEntry.file.type == net.lockbook.File.FileType.Folder && displayedEntry.isExpanded) {
-                    appendExpandedChildren(displayedEntry.file.id)
-                }
-            }
-        }
-
-        if (root.file.id in expandedFolderIds) appendExpandedChildren(root.file.id)
-        return visible
+        inputMethodManager.hideSoftInputFromWindow(picker.folderSearch.windowToken, 0)
+        picker.folderSearch.clearFocus()
     }
 
     companion object {

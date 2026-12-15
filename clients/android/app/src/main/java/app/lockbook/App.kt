@@ -48,7 +48,7 @@ class App : Application() {
         Lb.init(filesDir.absolutePath)
         LbEvents.start()
 
-        // background sync every 30 minutes when the app is not foregrounded
+        // Schedule periodic sync only while the app is in the background.
         ProcessLifecycleOwner
             .get()
             .lifecycle
@@ -105,11 +105,15 @@ class ForegroundBackgroundObserver(
 
     override fun onStop(owner: LifecycleOwner) {
         doIfLoggedIn {
+            val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+            if (!preferences.getBoolean(context.getString(R.string.background_sync_enabled_key), true)) {
+                WorkManager.getInstance(context).cancelAllWorkByTag(PERIODIC_SYNC_TAG)
+                return@doIfLoggedIn
+            }
             val work =
                 PeriodicWorkRequestBuilder<SyncWork>(
-                    PreferenceManager
-                        .getDefaultSharedPreferences(context)
-                        .getInt(getString(context.resources, R.string.background_sync_period_key), 30)
+                    preferences
+                        .getInt(context.getString(R.string.background_sync_period_key), 15)
                         .toLong(),
                     TimeUnit.MINUTES,
                 ).setConstraints(Constraints.NONE)

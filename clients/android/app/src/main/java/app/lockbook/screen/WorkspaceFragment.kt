@@ -352,6 +352,7 @@ class WorkspaceFragment : Fragment() {
         }
         binding.restoreSplit.setOnClickListener {
             hideEditorKeyboard()
+            if ((requireActivity() as MainScreenActivity).returnToStorage()) return@setOnClickListener
             mainScreenModel.navigate(MainNavigationAction.ShowSplitOrSidebar)
         }
         binding.searchWs.setOnClickListener {

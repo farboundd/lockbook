@@ -19,6 +19,7 @@ import net.lockbook.Usage
 class SettingsViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
+    val loading = MutableLiveData(true)
     private val _sendBreadcrumb = SingleMutableLiveData<String>()
     private val _determineSettingsInfo = MutableLiveData<SettingsInfo>()
     private val _exit = SingleMutableLiveData<Unit>()
@@ -41,6 +42,7 @@ class SettingsViewModel(
     }
 
     fun updateUsage() {
+        loading.value = true
         viewModelScope.launch(Dispatchers.IO) {
             computeUsage()
         }
@@ -49,10 +51,12 @@ class SettingsViewModel(
     private fun computeUsage() {
         try {
             val usage = Lb.refreshUsage()
-            val subscriptionInfo = Lb.getSubscriptionInfo()
+            val subscriptionInfo = if (AccountStore.username?.contains('+') == true) null else Lb.getSubscriptionInfo()
             _determineSettingsInfo.postValue(SettingsInfo(usage, subscriptionInfo))
         } catch (err: LbError) {
             _notifyError.postValue(err)
+        } finally {
+            loading.postValue(false)
         }
     }
 
@@ -69,13 +73,15 @@ class SettingsViewModel(
     }
 
     fun deleteAccount() {
-        try {
-            Lb.deleteAccount()
-            AccountStore.clear()
-            FileMetadataStore.clear()
-            _exit.postValue(Unit)
-        } catch (err: LbError) {
-            _notifyError.postValue(err)
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                Lb.deleteAccount()
+                AccountStore.clear()
+                FileMetadataStore.clear()
+                _exit.postValue(Unit)
+            } catch (err: LbError) {
+                _notifyError.postValue(err)
+            }
         }
     }
 
@@ -93,3 +99,5 @@ data class SettingsInfo(
     val usage: Usage,
     val subscriptionInfo: SubscriptionInfo?,
 )
+
+const val PAID_TIER_USAGE_BYTES = 30_000_000_000L

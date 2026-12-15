@@ -66,6 +66,14 @@
             android:visibility="gone"
             app:tint="?attr/colorOnSurfaceVariant" />
 
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/item_selected"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone" />
+
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

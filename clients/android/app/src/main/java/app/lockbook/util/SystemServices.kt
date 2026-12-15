@@ -13,7 +13,6 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.AndroidViewModel
-import androidx.preference.Preference
 import app.lockbook.App
 import app.lockbook.R
 import app.lockbook.screen.*
@@ -43,11 +42,6 @@ fun Window?.requestKeyboardFocus(view: View?) {
         ) as? InputMethodManager?
     )?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
 }
-
-fun Preference.getSettingsFragment(): SettingsFragment =
-    (context as SettingsActivity).supportFragmentManager.fragments[0] as SettingsFragment
-
-fun Fragment.getSettingsActivity(): SettingsActivity = (context as SettingsActivity)
 
 fun AndroidViewModel.getApp(): App = getApplication()
 

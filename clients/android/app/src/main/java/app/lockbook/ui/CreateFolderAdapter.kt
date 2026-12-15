@@ -11,18 +11,20 @@ import androidx.recyclerview.widget.RecyclerView
 import app.lockbook.R
 import app.lockbook.databinding.CreateFileFolderItemBinding
 import app.lockbook.model.FolderChoice
+import app.lockbook.util.getIconResource
 import com.google.android.material.color.MaterialColors
 
 class CreateFolderAdapter(
     private val onClick: (FolderChoice) -> Unit,
     private val onToggle: (FolderChoice) -> Unit,
+    private val multiSelect: Boolean = false,
 ) : ListAdapter<FolderChoice, CreateFolderAdapter.ViewHolder>(Diff) {
-    var selectedId: String? = null
+    var selectedIds: Set<String> = emptySet()
         set(value) {
-            val old = field
+            if (field == value) return
+            val changed = (field - value) + (value - field)
             field = value
-            currentList.indexOfFirst { it.file.id == old }.takeIf { it >= 0 }?.let(::notifyItemChanged)
-            currentList.indexOfFirst { it.file.id == value }.takeIf { it >= 0 }?.let(::notifyItemChanged)
+            currentList.forEachIndexed { index, item -> if (item.file.id in changed) notifyItemChanged(index) }
         }
 
     var showHierarchy: Boolean = true
@@ -51,33 +53,35 @@ class CreateFolderAdapter(
         private val binding: CreateFileFolderItemBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
         fun bind(choice: FolderChoice) {
-            val selected = choice.file.id == selectedId
+            val selected = choice.file.id in selectedIds
+            binding.itemSelected.isVisible = multiSelect
+            if (multiSelect) {
+                binding.itemSelected.contentDescription = choice.file.name
+                binding.itemSelected.isChecked = selected
+                binding.itemSelected.setOnClickListener { onClick(choice) }
+            }
+            binding.root.isSelected = selected
             binding.folderName.text = if (choice.file.isRoot) binding.root.context.getString(R.string.home) else choice.file.name
             binding.folderPath.text = choice.path
             binding.folderPath.isVisible = !showHierarchy
-            binding.folderIcon.setImageResource(
-                if (choice.file.type == net.lockbook.File.FileType.Folder) {
-                    R.drawable.ic_baseline_folder_24
-                } else {
-                    R.drawable.ic_outline_insert_drive_file_24
-                },
-            )
+            binding.folderIcon.setImageResource(choice.file.getIconResource())
             val density = binding.root.resources.displayMetrics.density
             binding.folderContent.setPadding(
-                ((16 + if (showHierarchy) minOf(choice.depth, MAX_INDENT_DEPTH) * 20 else 0) * density).toInt(),
+                ((16 + if (showHierarchy) minOf(choice.depth, MAX_INDENT_DEPTH) * (if (multiSelect) 12 else 20) else 0) * density).toInt(),
                 binding.folderContent.paddingTop,
                 binding.folderContent.paddingRight,
                 binding.folderContent.paddingBottom,
             )
             val isFolder = choice.file.type == net.lockbook.File.FileType.Folder
-            binding.folderExpand.isVisible = showHierarchy && isFolder && choice.hasChildren
+            binding.folderExpand.isVisible = (showHierarchy || multiSelect) && isFolder && choice.hasChildren
             binding.folderExpand.rotation = if (choice.isExpanded) 90f else 0f
             binding.folderExpand.setOnClickListener(
                 if (isFolder && choice.hasChildren) View.OnClickListener { onToggle(choice) } else null,
             )
-            binding.root.alpha = if (isFolder) 1f else 0.4f
-            binding.root.isClickable = isFolder
-            binding.root.isFocusable = isFolder
+            val selectable = multiSelect || isFolder
+            binding.root.alpha = if (selectable) 1f else 0.4f
+            binding.root.isClickable = selectable
+            binding.root.isFocusable = selectable
             binding.root.setCardBackgroundColor(
                 ColorStateList.valueOf(
                     MaterialColors.getColor(
@@ -90,7 +94,14 @@ class CreateFolderAdapter(
                     ),
                 ),
             )
-            binding.root.setOnClickListener(if (isFolder) View.OnClickListener { onClick(choice) } else null)
+            // Opening a folder to inspect its contents must not grant access to the whole subtree.
+            binding.root.setOnClickListener(
+                when {
+                    !selectable -> null
+                    multiSelect && binding.folderExpand.isVisible -> View.OnClickListener { onToggle(choice) }
+                    else -> View.OnClickListener { onClick(choice) }
+                },
+            )
         }
     }
 

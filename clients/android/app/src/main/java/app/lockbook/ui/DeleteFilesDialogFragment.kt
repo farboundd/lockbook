@@ -1,29 +1,26 @@
-@file:Suppress("ktlint:standard:no-wildcard-imports")
-
 package app.lockbook.ui
 
 import android.app.AlertDialog
 import android.app.Dialog
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatDialogFragment
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.lifecycleScope
 import app.lockbook.R
 import app.lockbook.model.AlertModel
 import app.lockbook.model.FileMetadataStore
 import app.lockbook.model.FinishedAction
-import app.lockbook.model.WorkspaceViewModel
+import app.lockbook.screen.MainScreenActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.lockbook.File
 import net.lockbook.Lb
 import net.lockbook.LbError
 import java.lang.ref.WeakReference
 
 class DeleteFilesDialogFragment : AppCompatDialogFragment() {
-    private val workspaceModel: WorkspaceViewModel by activityViewModels()
-
     private val alertModel by lazy {
         AlertModel(WeakReference(requireActivity()))
     }
@@ -58,7 +55,10 @@ class DeleteFilesDialogFragment : AppCompatDialogFragment() {
             .create()
             .apply {
                 setOnShowListener {
-                    getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { onButtonPositive() }
+                    getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        it.isEnabled = false
+                        onButtonPositive()
+                    }
                 }
                 FileMetadataStore.snapshots.asLiveData().observe(this@DeleteFilesDialogFragment) { snapshot ->
                     fileIds.singleOrNull()?.let { id ->
@@ -70,21 +70,24 @@ class DeleteFilesDialogFragment : AppCompatDialogFragment() {
             }
 
     private fun onButtonPositive() {
-        lifecycleScope.launch(Dispatchers.IO) {
-            for (fileId in fileIds) {
-                try {
-                    Lb.deleteFile(fileId)
-                    workspaceModel.isFileTreeSyncedToCurrentTab = false
-                    workspaceModel._finishedAction.postValue(FinishedAction.Delete(fileId))
-                } catch (err: LbError) {
-                    alertModel.notifyError(err)
-                    break
+        lifecycleScope.launch {
+            // Storage hosts this dialog without a workspace. Only notify an existing editor.
+            val workspace = (activity as? MainScreenActivity)?.workspaceModel
+            var deleted = false
+            try {
+                for (fileId in fileIds) {
+                    withContext(Dispatchers.IO) { Lb.deleteFile(fileId) }
+                    deleted = true
+                    workspace?.apply {
+                        isFileTreeSyncedToCurrentTab = false
+                        _finishedAction.value = FinishedAction.Delete(fileId)
+                    }
                 }
+            } catch (err: LbError) {
+                alertModel.notifyError(err)
             }
-
-            withContext(Dispatchers.Main) {
-                dismiss()
-            }
+            if (deleted) FileMetadataStore.requestRefresh()
+            dismiss()
         }
     }
 }

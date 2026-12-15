@@ -126,6 +126,16 @@
 
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/share_access_key"
+                android:visibility="gone"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/key_share_action"
+                app:icon="@drawable/ic_access_key" />
+
             <LinearLayout
                 android:id="@+id/share_file_shared_section"
                 android:layout_width="match_parent"

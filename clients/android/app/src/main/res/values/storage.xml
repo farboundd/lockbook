@@ -1,0 +1,32 @@
+<resources>
+    <string name="storage_title">Storage</string>
+    <string name="storage_subscription">Subscription</string>
+    <string name="storage_billing">Premium and billing</string>
+    <string name="storage_folders">Folders</string>
+    <string name="storage_types">Types</string>
+    <string name="storage_largest">Largest</string>
+    <string name="storage_unsynced">Unsynced</string>
+    <string name="storage_synced">Synced</string>
+    <string name="storage_freed">Freed on sync</string>
+    <string name="storage_free">%1$s free</string>
+    <string name="storage_over">%1$s over limit</string>
+    <string name="storage_used">%1$s used</string>
+    <string name="storage_empty">Nothing stored here yet</string>
+    <string name="storage_done">Everything is synced</string>
+    <string name="storage_notes">Notes</string>
+    <string name="storage_drawings">Drawings</string>
+    <string name="storage_images">Images</string>
+    <string name="storage_pdf">PDFs</string>
+    <string name="storage_text">Text &amp; code</string>
+    <string name="storage_other">Other files</string>
+    <string name="storage_links">Folders &amp; links</string>
+    <string name="storage_deleted">Deleted files</string>
+    <string name="storage_new">New</string>
+    <string name="storage_edited">Edited</string>
+    <string name="storage_moved">Moved to another account</string>
+    <string name="storage_delete">Delete %1$s</string>
+    <plurals name="storage_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+</resources>

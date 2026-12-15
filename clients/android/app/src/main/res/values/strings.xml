@@ -17,7 +17,7 @@
     <string name="popup_info_file_type">"File Type: "</string>
     <string name="popup_info_metadata_version">"Last modified: "</string>
 
-    <string name="settings_export_account_raw">Copy  account key</string>
+    <string name="settings_export_account_raw">Copy account key</string>
     <string name="settings_export_account_phrase">Copy account phrase</string>
     <string name="settings_export_account_qr">Export your account key (QR Code)</string>
     <string name="settings_export_account_copied">Account key copied!</string>
@@ -25,8 +25,8 @@
     <string name="settings_protect_account_biometric">Biometric options</string>
 
     <string name="biometric_disabled">Disabled</string>
-    <string name="biometric_recommended">Protect key export with biometrics (recommended)</string>
-    <string name="biometric_strict">Use biometrics every time you open the app (strict mode)</string>
+    <string name="biometric_recommended">Protect key export with biometrics</string>
+    <string name="biometric_strict">Protect the app and key exports</string>
 
     <string name="dialog_file_name">Name</string>
 
@@ -134,7 +134,7 @@
     <string name="pin_emoji_search_minimum">Type at least two letters to search</string>
     <string name="pin_emoji_search_empty">No emojis found</string>
 
-    <string name="settings_open_new_document_automatically">Automatically open new files.</string>
+    <string name="settings_open_new_document_automatically">Automatically open new files</string>
 
     <string name="settings_protect_account_biometric_summary">Secure your account with biometrics.</string>
 
@@ -189,11 +189,11 @@
 
     <string name="privacy">Privacy</string>
 
-    <string name="logout">Logout</string>
-    <string name="delete_account">Delete Account</string>
+    <string name="logout">Log out</string>
+    <string name="delete_account">Delete account</string>
 
     <string name="logout_confirmation_details">Are you sure you want to logout? If you haven\'t saved your account key, you will not be able to recover your account!</string>
-    <string name="delete_account_confirmation_details">Are you sure you want to delete your account?</string>
+    <string name="delete_account_confirmation_details">This permanently deletes your account and the files you own. You cannot undo this.</string>
 
     <!-- Errors -->
     <string name="unexpected_error">An unexpected error has occurred!</string>
@@ -228,7 +228,7 @@
     <string name="settings_spell_check">Check spelling</string>
     <string name="settings_spell_check_summary">Misspelled words get a red dotted underline.</string>
     <string name="settings_contact_linked_sites">Fetch link previews</string>
-    <string name="settings_contact_linked_sites_summary">Showing titles and preview cards means contacting the linked site, which reveals your IP address and that you opened the note. Off by default.</string>
+    <string name="settings_contact_linked_sites_summary">Sites can see your IP address and when you open the note.</string>
     <string name="manage_billing_key" translatable="false">manage_billing</string>
     <string name="cancel_subscription_key" translatable="false">cancel_subscription</string>
 

@@ -901,7 +901,7 @@ fn j_usage<'local>(
     obj
 }
 
-fn juuid_vec_to_string_array<'local, I, T>(env: &mut JNIEnv<'local>, ids: I) -> JObject<'local>
+fn jstring_array<'local, I, T>(env: &mut JNIEnv<'local>, ids: I) -> JObject<'local>
 where
     I: IntoIterator<Item = T>,
     T: ToString,
@@ -937,15 +937,15 @@ fn j_status<'local>(
     env.set_field(&obj, "updateRequired", "Z", JValue::Bool(status.update_required.into()))
         .unwrap();
 
-    let pushing_files = juuid_vec_to_string_array(env, status.pushing_files);
+    let pushing_files = jstring_array(env, status.pushing_files);
     env.set_field(&obj, "pushingFiles", "[Ljava/lang/String;", JValue::Object(&pushing_files))
         .unwrap();
 
-    let dirty_locally = juuid_vec_to_string_array(env, status.dirty_locally);
+    let dirty_locally = jstring_array(env, status.dirty_locally);
     env.set_field(&obj, "dirtyLocally", "[Ljava/lang/String;", JValue::Object(&dirty_locally))
         .unwrap();
 
-    let pulling_files = juuid_vec_to_string_array(env, status.pulling_files);
+    let pulling_files = jstring_array(env, status.pulling_files);
     env.set_field(&obj, "pullingFiles", "[Ljava/lang/String;", JValue::Object(&pulling_files))
         .unwrap();
 
@@ -1208,6 +1208,66 @@ pub extern "system" fn Java_net_lockbook_ContentSearcher_closeNative<'local>(
     _: JNIEnv<'local>, _: JClass<'local>, handle: jlong,
 ) {
     unsafe { drop(Box::from_raw(handle as *mut ContentSearcher)) };
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_lockbook_Lb_createSubAccount<'local>(
+    mut env: JNIEnv<'local>, class: JClass<'local>, jlabel: JString<'local>,
+) -> jstring {
+    let lb = rlb(&mut env, &class);
+    let label = rstring(&mut env, jlabel);
+    match lb.create_sub_account(&label) {
+        Ok(value) => jni_string(&mut env, value).into_raw(),
+        Err(err) => throw_err(&mut env, err).into_raw(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_lockbook_Lb_listSubAccounts<'local>(
+    mut env: JNIEnv<'local>, class: JClass<'local>,
+) -> jobjectArray {
+    let lb = rlb(&mut env, &class);
+    match lb.list_sub_accounts() {
+        Ok(value) => {
+            jstring_array(&mut env, value.into_iter().map(|info| info.username)).into_raw()
+        }
+        Err(err) => throw_err(&mut env, err).into_raw(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_lockbook_Lb_deleteSubAccount<'local>(
+    mut env: JNIEnv<'local>, class: JClass<'local>, jusername: JString<'local>,
+) {
+    let lb = rlb(&mut env, &class);
+    let username = rstring(&mut env, jusername);
+    if let Err(err) = lb.delete_sub_account(&username) {
+        throw_err(&mut env, err);
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_lockbook_Lb_exportSubAccountPrivateKey<'local>(
+    mut env: JNIEnv<'local>, class: JClass<'local>, jusername: JString<'local>,
+) -> jstring {
+    let lb = rlb(&mut env, &class);
+    let username = rstring(&mut env, jusername);
+    match lb.export_sub_account_private_key(&username) {
+        Ok(value) => jni_string(&mut env, value).into_raw(),
+        Err(err) => throw_err(&mut env, err).into_raw(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_lockbook_Lb_exportSubAccountPhrase<'local>(
+    mut env: JNIEnv<'local>, class: JClass<'local>, jusername: JString<'local>,
+) -> jstring {
+    let lb = rlb(&mut env, &class);
+    let username = rstring(&mut env, jusername);
+    match lb.export_sub_account_phrase(&username) {
+        Ok(value) => jni_string(&mut env, value).into_raw(),
+        Err(err) => throw_err(&mut env, err).into_raw(),
+    }
 }
 
 #[unsafe(no_mangle)]

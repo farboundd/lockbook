@@ -145,13 +145,13 @@ class FilesListFragment :
         binding.outOfSpace.apply {
             outOfSpaceMoreInfo.setOnClickListener {
                 val intent = Intent(requireContext(), SettingsActivity::class.java)
-                intent.putExtra(SettingsFragment.SCROLL_TO_PREFERENCE_KEY, R.string.usage_bar_key)
+                intent.putExtra(SettingsActivity.SCROLL_TO_PREFERENCE_KEY, R.string.usage_bar_key)
                 startActivity(intent)
             }
 
             outOfSpaceUpgradeNow.setOnClickListener {
                 val intent = Intent(requireContext(), SettingsActivity::class.java)
-                intent.putExtra(SettingsFragment.UPGRADE_NOW, true)
+                intent.putExtra(SettingsActivity.UPGRADE_NOW, true)
                 startActivity(intent)
             }
         }

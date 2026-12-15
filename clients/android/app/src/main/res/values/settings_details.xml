@@ -1,0 +1,31 @@
+<resources>
+    <string name="account_qr_reveal">Reveal QR code</string>
+    <string name="account_qr_question">Reveal your account QR code?</string>
+    <string name="account_qr_hide">Hide QR code</string>
+    <string name="account_actions">Point of no return</string>
+    <string name="biometric_unavailable">Set up biometrics in your device settings to use these options.</string>
+    <string name="biometric_off_detail">Open Lockbook and export keys without a biometric check.</string>
+    <string name="biometric_export_detail">Verify before copying or revealing a key, phrase or QR code, and before changing this setting.</string>
+    <string name="biometric_app_detail">Verify when you open Lockbook, export a key or change this setting.</string>
+    <string name="biometric_suggested">Recommended</string>
+    <string name="editor_preview_example">Link preview example</string>
+    <string name="editor_preview_title">Private notes, everywhere</string>
+    <string name="editor_preview_site" translatable="false">lockbook.net</string>
+    <string name="key_ai_title">Connect an AI agent</string>
+    <string name="key_ai_detail">Choose what Claude Code, Codex or another agent can read or edit.</string>
+    <string name="plan_name">Lockbook Premium</string>
+    <string name="plan_perks">30 GB of encrypted storage and access keys for apps, agents and devices.</string>
+    <string name="plan_paid">Paid through</string>
+    <string name="plan_renews">Renews on</string>
+    <string name="plan_ends">Access until</string>
+    <string name="plan_expired">Expired</string>
+    <string name="plan_failed">Renewal failed</string>
+    <string name="plan_hold">Payment on hold</string>
+    <string name="plan_grace">Grace period ends</string>
+    <string name="plan_end_fallback">End of billing period</string>
+    <string name="plan_billed_by">Billed through</string>
+    <string name="plan_card">Card ending in %1$s</string>
+    <string name="plan_active">Active</string>
+    <string name="plan_free">Free plan</string>
+    <string name="plan_canceled">Canceled</string>
+</resources>

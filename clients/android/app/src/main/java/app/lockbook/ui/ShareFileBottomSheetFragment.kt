@@ -8,6 +8,7 @@ package app.lockbook.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -38,6 +39,7 @@ import app.lockbook.model.FileShareRecipient
 import app.lockbook.model.FileTreeViewModel
 import app.lockbook.model.fileShareAccess
 import app.lockbook.model.isOtherKnownUsername
+import app.lockbook.screen.SettingsActivity
 import app.lockbook.util.harmonizedIdentityColors
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -147,6 +149,10 @@ class ShareFileBottomSheetFragment : BottomSheetDialogFragment() {
                 false
             }
         }
+        binding.shareAccessKey.setOnClickListener {
+            startActivity(Intent(requireContext(), SettingsActivity::class.java).putExtra(SettingsActivity.SHARE_ID, fileId))
+            dismiss()
+        }
         binding.shareFileCopyLink.setOnClickListener { copyLockbookLink() }
         if (savedInstanceState?.getBoolean(INVITE_FORM_VISIBLE_KEY) == true) {
             showInviteForm(clearUsername = false)
@@ -220,6 +226,7 @@ class ShareFileBottomSheetFragment : BottomSheetDialogFragment() {
         files: Map<String, File>,
     ) {
         val access = fileShareAccess(file, files, AccountStore.username)
+        binding.shareAccessKey.isVisible = access.canWrite && !file.isRoot && AccountStore.username?.contains('+') == false
         recipients = access.recipients
         binding.shareFileLinkActions.isVisible = recipients.isNotEmpty() || access.sharedWithMe
         updateSharedChips()

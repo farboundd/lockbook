@@ -58,6 +58,7 @@ class MainScreenActivity : AppCompatActivity() {
     private lateinit var workspaceShell: AdaptiveWorkspaceShell
     private lateinit var fileSelectionBottomBarController: FileSelectionBottomBarController
 
+    private var restoreSidebarWhenCovered = false
     private var isFileSelectionActive = false
     private var isBottomNavigationHidden = false
 
@@ -72,6 +73,7 @@ class MainScreenActivity : AppCompatActivity() {
     }
 
     companion object {
+        internal const val STORAGE_DOCUMENT = "storage_document"
         private const val SIDEBAR_SEARCH_FRAGMENT_TAG = "SidebarSearch"
         private const val FILES_FRAGMENT_TAG = "Files"
         private const val RECENT_FILES_FRAGMENT_TAG = "RecentFiles"
@@ -140,6 +142,8 @@ class MainScreenActivity : AppCompatActivity() {
         val launchFileId =
             if (savedInstanceState == null && intent.action == Intent.ACTION_VIEW) {
                 parseOpenLink(intent, coldStart = true) ?: return
+            } else if (savedInstanceState == null) {
+                intent.getStringExtra(STORAGE_DOCUMENT)
             } else {
                 null
             }
@@ -257,9 +261,11 @@ class MainScreenActivity : AppCompatActivity() {
                     val intent = Intent(applicationContext, SettingsActivity::class.java)
 
                     if (screen.scrollToPreference != null) {
-                        intent.putExtra(SettingsFragment.SCROLL_TO_PREFERENCE_KEY, screen.scrollToPreference)
+                        intent.putExtra(SettingsActivity.SCROLL_TO_PREFERENCE_KEY, screen.scrollToPreference)
                     }
 
+                    // Commit the closed drawer while this window can still draw its return frame.
+                    binding.mainDrawer.closeDrawer(GravityCompat.START, false)
                     startActivity(intent)
                 }
 
@@ -361,6 +367,8 @@ class MainScreenActivity : AppCompatActivity() {
                         return
                     }
 
+                    if (returnToStorage()) return
+
                     if (workspaceShell.isDetailVisible) {
                         workspaceModel.requestWorkspaceBack()
                     } else if (shouldExitFromCurrentSidebar()) {
@@ -407,7 +415,9 @@ class MainScreenActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == Intent.ACTION_VIEW) {
+        if (intent.hasExtra(STORAGE_DOCUMENT)) {
+            intent.getStringExtra(STORAGE_DOCUMENT)?.let { openLinkedFile(it, null) }
+        } else if (intent.action == Intent.ACTION_VIEW) {
             parseOpenLink(intent, coldStart = false)?.let {
                 openLinkedFile(it, intent.dataString?.let(OpenLinkParser::heading))
             }
@@ -456,6 +466,7 @@ class MainScreenActivity : AppCompatActivity() {
                     )
                     mainScreenModel.navigate(MainNavigationAction.FocusDetail)
                 } else {
+                    returnToStorage()
                     alertModel.notify(getString(R.string.open_link_not_found))
                 }
             } catch (error: LbError) {
@@ -706,7 +717,27 @@ class MainScreenActivity : AppCompatActivity() {
 
         header.findViewById<MaterialButton>(R.id.launch_settings).setOnClickListener {
             mainScreenModel.launchActivityScreen(ActivityScreen.Settings())
-            binding.mainDrawer.closeDrawer(GravityCompat.START)
+        }
+    }
+
+    // Keep the one native workspace alive and bring the existing Storage list back above it.
+    internal fun returnToStorage(): Boolean {
+        if (!intent.hasExtra(STORAGE_DOCUMENT)) return false
+        intent.removeExtra(STORAGE_DOCUMENT)
+        restoreSidebarWhenCovered = true
+        startActivity(
+            Intent(this, SettingsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                .putExtra(SettingsActivity.SCROLL_TO_PREFERENCE_KEY, R.string.usage_bar_key),
+        )
+        return true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (restoreSidebarWhenCovered) {
+            mainScreenModel.navigate(MainNavigationAction.ShowSplitOrSidebar)
+            restoreSidebarWhenCovered = false
         }
     }
 

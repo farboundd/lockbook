@@ -9,7 +9,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
 import app.lockbook.R
-import app.lockbook.ui.UsageBarPreference
+import app.lockbook.model.PAID_TIER_USAGE_BYTES
 import app.lockbook.util.SingleMutableLiveData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +109,7 @@ class StoreBillingManager(
                 for (attempt in 0 until 5) {
                     try {
                         val usage = withContext(Dispatchers.IO) { Lb.refreshUsage() }
-                        if (usage.dataCap?.exact == UsageBarPreference.PAID_TIER_USAGE_BYTES) {
+                        if (usage.dataCap?.exact == PAID_TIER_USAGE_BYTES) {
                             awaitingCheckout = false
                             _billingEvent.value = BillingEvent.SuccessfulPurchase
                             return@launch

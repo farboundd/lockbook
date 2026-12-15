@@ -12,6 +12,7 @@ internal data class FileShareRecipient(
 internal data class FileShareAccess(
     val recipients: List<FileShareRecipient>,
     val sharedWithMe: Boolean,
+    val canWrite: Boolean,
 )
 
 internal fun isOtherKnownUsername(
@@ -75,6 +76,7 @@ internal fun fileShareAccess(
     }
     return FileShareAccess(
         recipients.values.sortedWith(compareBy({ it.mode?.ordinal?.plus(1) ?: 0 }, { it.username.lowercase() })),
+        canWrite = canWrite,
         sharedWithMe = myGrants.any { !it.sharedBy.equals(currentUsername, ignoreCase = true) },
     )
 }
